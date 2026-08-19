@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lot Software</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#222}
+.container{max-width:1200px;margin:auto;padding:16px}.card{background:#fff;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #0001}
+h1,h2{margin-top:0}.title{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-weight:bold;margin-bottom:5px}input,button,select{font-size:15px}
+input,select{width:100%;padding:10px;border:1px solid #bbb;border-radius:7px}
+button{border:0;border-radius:7px;padding:10px 13px;cursor:pointer;font-weight:bold}
+.btn{margin:4px}.primary{background:#1976d2;color:white}.green{background:#2e7d32;color:#fff}.orange{background:#ef6c00;color:#fff}.red{background:#c62828;color:#fff}.gray{background:#607d8b;color:#fff}
+.preset button{background:#e3f2fd;color:#1565c0;margin:3px}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:850px}th,td{border:1px solid #ddd;padding:7px;text-align:center}th{background:#263238;color:white}tfoot td{font-weight:bold;background:#eef2f4}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:15px}
+.login{max-width:500px;margin:70px auto}.hidden{display:none!important}.msg{padding:10px;border-radius:7px;margin:10px 0}.error{background:#ffebee;color:#b71c1c}.ok{background:#e8f5e9;color:#1b5e20}
+.small{font-size:12px;color:#666}.history-item{padding:10px;border-bottom:1px solid #ddd}.danger{color:#c62828}
+.search-box{background:#f9f9f9;padding:12px;border-radius:8px;border:1px solid #ddd;margin-top:10px}
+.highlight{background-color:#fff9c4;font-weight:bold;color:#d32f2f;padding:1px 4px;border-radius:4px;}
+</style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1976d2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lot Software">
+
+</head>
+<body>
+
+<div id="loginScreen" class="login card">
+<h2>Software Authorization</h2>
+<p>Kripya apna authorized email aur password darj karein:</p>
+<div style="margin-bottom:10px;">
+<label>Email</label>
+<input id="loginEmail" type="email" placeholder="Authorized email">
+</div>
+<div style="margin-bottom:10px;">
+<label>Password</label>
+<input id="loginPassword" type="password" placeholder="Password">
+</div>
+<button class="primary" style="width:100%;margin-top:5px" onclick="login()">Login & Access</button>
+<div id="loginMsg"></div>
+</div>
+
+<div id="app" class="container hidden">
+<div class="card">
+<div class="title">
+<h1>🧪 Lot Software</h1>
+<div>Authorized User: <b id="userEmail">****</b> <button class="gray" onclick="logout()">Logout</button></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Lot Config</h2>
+<div class="form-grid">
+<div><label>Product Name</label><input id="productName" value="Rdy Pink"></div>
+<div><label>Lot Date</label><input id="lotDate" type="date"></div>
+<div>
+<label>Target Total Lot Size (KG)</label>
+<input id="targetLot" type="number" value="200" min="0" step="0.001" oninput="calculateAll()">
+<div class="preset">
+Presets:
+<button onclick="setLotSize(100)">100kg</button>
+<button onclick="setLotSize(200)">200kg</button>
+<button onclick="setLotSize(500)">500kg</button>
+<button onclick="setLotSize(1000)">1000kg</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="title"><h2>Recipe Breakdown</h2><button class="green" onclick="addRow()">+ Add Material</button></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>#</th><th>Raw Material Item</th><th>Original (gm)</th><th>Original (kg)</th><th>Percentage (%)</th><th>Required (kg)</th><th>Action</th></tr></thead>
+<tbody id="recipeTableBody"></tbody>
+<tfoot><tr><td colspan="2">Total:</td><td id="totalGm">0 gm</td><td id="totalKg">0.000 kg</td><td id="totalPerc">0.00%</td><td id="totalReq">0.00 kg</td><td></td></tr></tfoot>
+</table></div>
+<div class="actions">
+<button class="green" onclick="saveLotData()">💾 Save Lot Details</button>
+<button class="gray" onclick="openHistory()">📜 View Saved History</button>
+<button class="primary" onclick="exportCSV()">⬇ Export CSV</button>
+<button class="orange" onclick="document.getElementById('csvFile').click()">⬆ Import CSV</button>
+<input id="csvFile" type="file" accept=".csv,text/csv" class="hidden" onchange="importCSV(event)">
+</div>
+</div>
+
+<div class="card">
+<h2>Google Sheet</h2>
+<p class="small">Google Sheet import/export ke liye neeche <b>Apps Script Web App URL</b> daalein. CSV URL ki zarurat nahi hai.</p>
+<div class="form-grid">
+<div><label>Google Sheet CSV URL (Import)</label><input id="sheetImportUrl" placeholder="Ab zarurat nahi — blank chhod sakte hain"></div>
+<div><label>Google Apps Script Web App URL (Export/Save)</label><input id="appsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>
+</div>
+<div class="actions">
+<button class="primary" onclick="importGoogleSheet()">⬆ Import Google Sheet</button>
+<button class="green" onclick="exportGoogleSheet()">☁ Export Google Sheet</button>
+<button class="gray" onclick="saveSettings()">Save Connection Settings</button>
+</div>
+<div id="sheetMsg"></div>
+</div>
+
+<div id="historyCard" class="card hidden">
+<div class="title"><h2>Saved Lot History & Search</h2><button class="gray" onclick="closeHistory()">Close</button></div>
+<div class="search-box">
+<label>🔍 Search Product Name or Raw Material Item...</label>
+<input id="searchQuery" type="text" placeholder="Product ya Material ka naam likhein (e.g., Rdy Pink, Pigment)..." oninput="filterHistory()">
+</div>
+<div id="historyList" style="margin-top:15px;"></div>
+</div>
+</div>
+
+<script>
+const AUTH_EMAIL="gopal.sharma1006@gmail.com";
+const AUTH_PASS="Gopal1992";
+let rows=[];
+let history=JSON.parse(localStorage.getItem("lotHistory")||"[]");
+
+function today(){return new Date().toISOString().slice(0,10)}
+document.getElementById("lotDate").value=today();
+
+function login(){
+ const e=document.getElementById("loginEmail").value.trim().toLowerCase();
+ const p=document.getElementById("loginPassword").value.trim();
+ const m=document.getElementById("loginMsg");
+ if(e!==AUTH_EMAIL || p!==AUTH_PASS){
+  m.className="msg error";m.textContent="Access Denied: Galat Email ya Password darj kiya gaya hai!";return;
+ }
+ localStorage.setItem("authorizedEmail",e);showApp();
+}
+function showApp(){
+ document.getElementById("loginScreen").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("userEmail").textContent=AUTH_EMAIL;
+ loadSettings();if(!rows.length)addRow();
+}
+function logout(){localStorage.removeItem("authorizedEmail");location.reload()}
+function addRow(item="",gm=""){rows.push({item,gm:Number(gm)||0});render()}
+function render(){
+ const tb=document.getElementById("recipeTableBody");tb.innerHTML="";
+ rows.forEach((r,i)=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td>${i+1}</td><td><input value="${esc(r.item)}" oninput="rows[${i}].item=this.value"></td>
+  <td><input id="gm${i}" type="number" min="0" step="0.001" value="${r.gm}" oninput="updateFromGm(${i},this.value)"></td>
+  <td><input id="kgInput${i}" type="number" min="0" step="0.000001" value="${(Number(r.gm)||0)/1000}" oninput="updateFromKg(${i},this.value)"></td>
+  <td id="pc${i}">0.00%</td><td id="rq${i}">0.000</td>
+  <td><button class="red" onclick="removeRow(${i})">✕</button></td>`;
+  tb.appendChild(tr);
+ });calculateAll();
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function removeRow(i){rows.splice(i,1);render()}
+function setLotSize(v){document.getElementById("targetLot").value=v;calculateAll()}
+function updateFromGm(i,value){
+ rows[i].gm=Number(value)||0;
+ const kgInput=document.getElementById("kgInput"+i);
+ if(kgInput) kgInput.value=(rows[i].gm/1000).toFixed(6).replace(/\.?0+$/,"");
+ calculateAll();
+}
+function updateFromKg(i,value){
+ const kg=Number(value)||0;
+ rows[i].gm=kg*1000;
+ const gmInput=document.getElementById("gm"+i);
+ if(gmInput) gmInput.value=rows[i].gm.toFixed(3).replace(/\.?0+$/,"");
+ calculateAll();
+}
+function calculateAll(){
+ let total=rows.reduce((a,r)=>a+(Number(r.gm)||0),0),target=Number(document.getElementById("targetLot").value)||0;
+ rows.forEach((r,i)=>{
+  let gm=Number(r.gm)||0,pc=total?(gm/total*100):0,req=total?(target*gm/total):0;
+  const kgInput=document.getElementById("kgInput"+i),gmInput=document.getElementById("gm"+i);
+  if(kgInput && document.activeElement!==kgInput) kgInput.value=(gm/1000).toFixed(6).replace(/\.?0+$/,"");
+  if(gmInput && document.activeElement!==gmInput) gmInput.value=gm.toFixed(3).replace(/\.?0+$/,"");
+  const b=document.getElementById("pc"+i),c=document.getElementById("rq"+i);
+  if(b)b.textContent=pc.toFixed(2)+"%";
+  if(c)c.textContent=req.toFixed(3);
+ });
+ document.getElementById("totalGm").textContent=total.toFixed(3)+" gm";
+ document.getElementById("totalKg").textContent=(total/1000).toFixed(3)+" kg";
+ document.getElementById("totalPerc").textContent=total?"100.00%":"0.00%";
+ document.getElementById("totalReq").textContent=target.toFixed(3)+" kg";
+}
+function getData(){
+ calculateAll();let total=rows.reduce((a,r)=>a+r.gm,0),target=Number(document.getElementById("targetLot").value)||0;
+ return rows.map(r=>({Product_Name:document.getElementById("productName").value,Lot_Date:document.getElementById("lotDate").value,Target_Lot_KG:target,Raw_Material_Item:r.item,Original_gm:r.gm,Original_kg:r.gm/1000,Percentage:total?r.gm/total*100:0,Required_kg:total?target*r.gm/total:0}));
+}
+async function saveLotData(){
+  const data=getData();
+  if(!data.length){alert("Material add karein.");return}
+
+  const savedAt=new Date().toISOString();
+  history.push({
+    savedAt:savedAt,
+    product:document.getElementById("productName").value,
+    date:document.getElementById("lotDate").value,
+    target:document.getElementById("targetLot").value,
+    rows:data
+  });
+  localStorage.setItem("lotHistory",JSON.stringify(history));
+
+  const url=document.getElementById("appsScriptUrl").value.trim();
+  if(!url){
+    alert("Lot details local me save ho gaye. Google Sheet ke liye Apps Script Web App URL set karein.");
+    openHistory();return;
+  }
+
+  const msg=document.getElementById("sheetMsg");
+  msg.className="msg";
+  msg.textContent="Google Sheet me save request bheji ja rahi hai...";
+
+  const iframe=document.createElement("iframe");
+  iframe.name="lotAutoSaveFrame_"+Date.now();
+  iframe.style.display="none";
+  document.body.appendChild(iframe);
+
+  const form=document.createElement("form");
+  form.method="POST";
+  form.action=url;
+  form.target=iframe.name;
+  form.style.display="none";
+
+  const payload={
+    action:"saveLot",
+    email:AUTH_EMAIL,
+    savedAt:savedAt,
+    data:data
+  };
+
+  const input=document.createElement("input");
+  input.type="hidden";
+  input.name="payload";
+  input.value=JSON.stringify(payload);
+  form.appendChild(input);
+  document.body.appendChild(form);
+  form.submit();
+
+  msg.className="msg ok";
+  msg.textContent="✅ Google Sheet ko automatic save request bhej di gayi hai.";
+  alert("✅ Lot details local aur Google Sheet dono me save request bhej di gayi hai.");
+
+  setTimeout(()=>{
+    form.remove();
+    iframe.remove();
+  },5000);
+
+  openHistory();
+}
+function openHistory(){document.getElementById("historyCard").classList.remove("hidden");document.getElementById("searchQuery").value="";renderHistoryList(history,"")}
+function renderHistoryList(dataToShow,query=""){
+ const el=document.getElementById("historyList");
+ if(!dataToShow.length){el.innerHTML="<p>No matching saved history found.</p>";return}
+ el.innerHTML=dataToShow.slice().reverse().map(h=>{
+  const realIdx=history.indexOf(h);let prodNameDisplay=esc(h.product);
+  if(query&&prodNameDisplay.toLowerCase().includes(query))prodNameDisplay=`<span class="highlight">${prodNameDisplay}</span>`;
+  let recipeDetails=h.rows.map(r=>{let itemName=esc(r.Raw_Material_Item);if(query&&itemName.toLowerCase().includes(query))itemName=`<span class="highlight">${itemName}</span>`;return `• ${itemName}: <b>${r.Original_gm} gm</b> (${Number(r.Percentage).toFixed(2)}%)`}).join("<br>");
+  return `<div class="history-item"><b>📦 Product: ${prodNameDisplay}</b> | 📅 Date: <b>${h.date}</b> | ⚖️ Target: ${h.target} KG<br><span class="small">Saved At: ${esc(h.savedAt)}</span><br><div style="margin:6px 0;background:#fdfdfd;padding:6px;border-left:3px solid #1976d2;font-size:13px;"><b>Recipe Breakdown:</b><br>${recipeDetails}</div><button class="primary" style="padding:5px 10px;font-size:12px;" onclick="loadHistory(${realIdx})">Load Lot</button> <button class="red" style="padding:5px 10px;font-size:12px;" onclick="deleteHistory(${realIdx})">Delete</button></div>`;
+ }).join("");
+}
+function filterHistory(){const q=document.getElementById("searchQuery").value.toLowerCase().trim();if(!q){renderHistoryList(history,"");return}const filtered=history.filter(h=>String(h.product).toLowerCase().includes(q)||h.rows.some(r=>String(r.Raw_Material_Item).toLowerCase().includes(q)));renderHistoryList(filtered,q)}
+function closeHistory(){document.getElementById("historyCard").classList.add("hidden")}
+function loadHistory(i){const h=history[i];document.getElementById("productName").value=h.product;document.getElementById("lotDate").value=h.date;document.getElementById("targetLot").value=h.target;rows=h.rows.map(x=>({item:x.Raw_Material_Item,gm:Number(x.Original_gm)}));render();closeHistory()}
+function deleteHistory(i){if(confirm("Delete karein?")){history.splice(i,1);localStorage.setItem("lotHistory",JSON.stringify(history));openHistory()}}
+function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCSV(){const data=getData();if(!data.length)return;const heads=Object.keys(data[0]);const csv=[heads.join(","),...data.map(r=>heads.map(k=>csvEscape(r[k])).join(","))].join("\n");downloadBlob(csv,"master_lot_"+document.getElementById("productName").value.replace(/[^a-z0-9]/gi,"_")+".csv","text/csv")}
+function downloadBlob(content,name,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function parseCSV(text){
+ const lines=[];let row=[],cell="",q=false;
+ for(let i=0;i<text.length;i++){let c=text[i],n=text[i+1];if(c=='"'&&q&&n=='"'){cell+='"';i++}else if(c=='"'){q=!q}else if(c==","&&!q){row.push(cell);cell=""}else if((c=="\n"||c=="\r")&&!q){if(c=="\r"&&n=="\n")i++;row.push(cell);if(row.some(x=>x.trim()!=""))lines.push(row);row=[];cell=""}else cell+=c}
+ if(cell!=""||row.length){row.push(cell);lines.push(row)}if(!lines.length)return [];
+ const h=lines[0].map(x=>x.trim());return lines.slice(1).map(r=>Object.fromEntries(h.map((x,i)=>[x,r[i]??""])))
+}
+function applyImported(data){
+ if(!data.length){alert("CSV/Sheet me data nahi mila.");return}
+ const x=data[0];const p=x.Product_Name||x.Product||x["Product Name"];if(p)document.getElementById("productName").value=p;
+ const d=x.Lot_Date||x.Date;if(d)document.getElementById("lotDate").value=d;
+ const t=x.Target_Lot_KG||x.Target||x["Target Lot KG"];if(t)document.getElementById("targetLot").value=t;
+ rows=data.map(x=>{
+  const item=x.Raw_Material_Item||x.Item||x["Raw Material Item"]||"";
+  const gmRaw=x.Original_gm??x.Original_GM??x["Original (gm)"];
+  const kgRaw=x.Original_kg??x.Original_KG??x["Original (kg)"];
+  const gm=gmRaw!==undefined&&String(gmRaw).trim()!==""?Number(gmRaw)||0:(Number(kgRaw)||0)*1000;
+  return {item,gm};
+}).filter(x=>x.item||x.gm);render();alert("Data import ho gaya.")
+}
+function importCSV(ev){const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>applyImported(parseCSV(rd.result));rd.readAsText(f);ev.target.value=""}
+function importGoogleSheet(){
+ const url=document.getElementById("appsScriptUrl").value.trim();
+ if(!url){alert("Google Apps Script Web App URL daalein.");return}
+ const msg=document.getElementById("sheetMsg");
+ msg.className="msg";msg.textContent="Google Sheet se data import ho raha hai...";
+ const cb="lotImportCallback_"+Date.now();
+ window[cb]=function(result){
+  try{
+   if(!result||!result.ok)throw new Error((result&&result.error)||"Apps Script se data nahi mila.");
+   if(!Array.isArray(result.rows)||!result.rows.length){
+    msg.className="msg ok";msg.textContent="Google Sheet connected hai, lekin LotData sheet me abhi data nahi hai.";return;
+   }
+   const groups={};
+   result.rows.forEach(r=>{
+    const key=[r.Saved_At||"",r.Product_Name||"",r.Lot_Date||"",r.Target_Lot_KG||0].join("|");
+    if(!groups[key])groups[key]={savedAt:r.Saved_At||new Date().toLocaleString(),product:r.Product_Name||"",date:r.Lot_Date||"",target:r.Target_Lot_KG||0,rows:[]};
+    groups[key].rows.push(r);
+   });
+   const importedLots=Object.values(groups);
+   const oldByKey=new Set(history.map(h=>[h.savedAt,h.product,h.date,h.target].join("|")));
+   importedLots.forEach(h=>{
+    const k=[h.savedAt,h.product,h.date,h.target].join("|");
+    if(!oldByKey.has(k))history.push(h);
+   });
+   localStorage.setItem("lotHistory",JSON.stringify(history));
+   const latest=importedLots[importedLots.length-1];
+   document.getElementById("productName").value=latest.product;
+   document.getElementById("lotDate").value=latest.date;
+   document.getElementById("targetLot").value=latest.target;
+   rows=latest.rows.map(r=>({item:r.Raw_Material_Item||"",gm:Number(r.Original_gm)||0})).filter(r=>r.item||r.gm);
+   render();
+   msg.className="msg ok";
+   msg.textContent="✅ Google Sheet import successful. "+importedLots.length+" saved lot(s) mile; latest lot load ho gaya.";
+  }catch(e){msg.className="msg error";msg.textContent="Import fail: "+e.message}
+  finally{
+   try{delete window[cb]}catch(_){ }
+   const old=document.getElementById(cb);if(old)old.remove();
+  }
+ };
+ const script=document.createElement("script");
+ script.id=cb;
+ script.onerror=function(){
+  msg.className="msg error";
+  msg.textContent="Import fail. Apps Script Web App URL, deployment aur access (Anyone) check karein.";
+  try{delete window[cb]}catch(_){ }
+  script.remove();
+ };
+ script.src=url+(url.includes("?")?"&":"?")+"action=loadLots&callback="+encodeURIComponent(cb)+"&_="+Date.now();
+ document.body.appendChild(script);
+}
+function exportGoogleSheet(){
+ const url=document.getElementById("appsScriptUrl").value.trim();
+ if(!url){alert("Google Apps Script Web App URL daalein.");return}
+ const data=getData();if(!data.length){alert("Material add karein.");return}
+ const msg=document.getElementById("sheetMsg");msg.className="msg";msg.textContent="Google Sheet me save request bheji ja rahi hai...";
+ const iframe=document.createElement("iframe");iframe.name="lotSaveFrame_"+Date.now();iframe.style.display="none";document.body.appendChild(iframe);
+ const form=document.createElement("form");form.method="POST";form.action=url;form.target=iframe.name;form.style.display="none";
+ const payload={action:"saveLot",email:AUTH_EMAIL,savedAt:new Date().toISOString(),data:data};
+ const input=document.createElement("input");input.type="hidden";input.name="payload";input.value=JSON.stringify(payload);form.appendChild(input);document.body.appendChild(form);form.submit();
+ msg.className="msg ok";msg.textContent="✅ Google Sheet ko save request bhej di gayi hai. LotData sheet check karein.";
+ setTimeout(()=>{form.remove();iframe.remove()},5000);
+}
+function saveSettings(){localStorage.setItem("sheetImportUrl",document.getElementById("sheetImportUrl").value);localStorage.setItem("appsScriptUrl",document.getElementById("appsScriptUrl").value);alert("Connection settings save ho gayi.")}
+function loadSettings(){document.getElementById("sheetImportUrl").value=localStorage.getItem("sheetImportUrl")||"";document.getElementById("appsScriptUrl").value=localStorage.getItem("appsScriptUrl")||""}
+if(localStorage.getItem("authorizedEmail")===AUTH_EMAIL)showApp();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (err) {
+      console.log("Service worker registration failed:", err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
